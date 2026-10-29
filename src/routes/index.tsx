@@ -36,6 +36,7 @@ function Index() {
   const dayItems = items.filter((i) => i.date === date);
   const dayTotal = dayItems.reduce((s, i) => s + i.amount, 0);
   const monthTotal = items.filter((i) => i.date.slice(0, 7) === date.slice(0, 7)).reduce((s, i) => s + i.amount, 0);
+  const yearTotal = items.filter((i) => i.date.slice(0, 4) === date.slice(0, 4)).reduce((s, i) => s + i.amount, 0);
   const byCat = useMemo(() => CATS.map((c) => ({ c, t: dayItems.filter((i) => i.category === c).reduce((s, i) => s + i.amount, 0) })).filter((x) => x.t > 0), [dayItems]);
 
   const add = (e: React.FormEvent) => {
@@ -67,6 +68,22 @@ function Index() {
           <div className="rounded-xl border bg-card p-4">
             <p className="text-sm text-muted-foreground">This month</p>
             <p className="text-2xl font-bold text-foreground">{fmt(monthTotal)}</p>
+          </div>
+          <div className="col-span-2 rounded-xl border bg-card p-4">
+            <p className="text-sm text-muted-foreground">Whole year {date.slice(0, 4)}</p>
+            <p className="text-2xl font-bold text-foreground">{fmt(yearTotal)}</p>
+            <ul className="mt-3 grid grid-cols-3 gap-2 text-sm">
+              {Array.from({ length: 12 }, (_, m) => {
+                const key = `${date.slice(0, 4)}-${String(m + 1).padStart(2, "0")}`;
+                const t = items.filter((i) => i.date.startsWith(key)).reduce((s, i) => s + i.amount, 0);
+                return (
+                  <li key={key} className={`rounded-md bg-secondary px-2 py-1 text-secondary-foreground ${key === date.slice(0, 7) ? "ring-2 ring-primary" : ""}`}>
+                    <span className="block text-xs text-muted-foreground">{new Date(key + "-01T00:00:00").toLocaleDateString("en-GB", { month: "short" })}</span>
+                    {fmt(t)}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
         </div>
 
