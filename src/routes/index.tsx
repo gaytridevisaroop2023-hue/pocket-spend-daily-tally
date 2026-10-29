@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable/index";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -20,18 +23,76 @@ const CATS = ["Food", "Transport", "Bills", "Shopping", "Health", "Other"];
 const today = (): string => new Date().toISOString().slice(0, 10);
 
 function Index() {
+  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  if (session === undefined) return <main className="min-h-screen bg-background" />;
+  if (!session) return <AuthForm />;
+  return <Tracker email={session.user.email ?? ""} />;
+}
+
+function AuthForm() {
+  const [mode, setMode] = useState<"in" | "up">("in");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const input = "w-full rounded-md border border-input bg-card px-3 py-2 text-foreground";
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setMsg("");
+    if (mode === "in") {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) setMsg(error.message);
+    } else {
+      const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin } });
+      setMsg(error ? error.message : "Check your email and click the link to confirm your account.");
+    }
+    setBusy(false);
+  };
+  const google = async () => {
+    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    if (r.error) setMsg(r.error.message ?? "Google sign-in failed");
+  };
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="w-full max-w-sm space-y-4 rounded-xl border bg-card p-6">
+        <h1 className="text-2xl font-bold text-foreground">Daily Expenses</h1>
+        <p className="text-sm text-muted-foreground">{mode === "in" ? "Sign in to see your private expenses." : "Create your private account."}</p>
+        <button onClick={google} className="w-full rounded-md border border-input py-2 font-medium text-foreground hover:bg-accent">Continue with Google</button>
+        <form onSubmit={submit} className="space-y-3">
+          <input className={input} type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className={input} type="password" required minLength={6} placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <button disabled={busy} className="w-full rounded-md bg-primary py-2 font-medium text-primary-foreground hover:bg-primary/90">
+            {mode === "in" ? "Sign in" : "Create account"}
+          </button>
+        </form>
+        {msg && <p className="text-sm text-muted-foreground">{msg}</p>}
+        <button onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(""); }} className="text-sm text-primary">
+          {mode === "in" ? "New here? Create an account" : "Already have an account? Sign in"}
+        </button>
+      </div>
+    </main>
+  );
+}
+
+function Tracker({ email }: { email: string }) {
   const [items, setItems] = useState<Expense[]>([]);
-  const [loaded, setLoaded] = useState(false);
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState<string>("Food");
   const [date, setDate] = useState(today());
 
   useEffect(() => {
-    try { setItems(JSON.parse(localStorage.getItem("expenses") || "[]")); } catch {}
-    setLoaded(true);
+    supabase.from("expenses").select("id,title,amount,category,date").order("created_at", { ascending: false }).then(({ data }) => {
+      if (data) setItems(data.map((d) => ({ ...d, amount: Number(d.amount) })));
+    });
   }, []);
-  useEffect(() => { if (loaded) localStorage.setItem("expenses", JSON.stringify(items)); }, [items, loaded]);
 
   const dayItems = items.filter((i) => i.date === date);
   const dayTotal = dayItems.reduce((s, i) => s + i.amount, 0);
@@ -39,13 +100,20 @@ function Index() {
   const yearTotal = items.filter((i) => i.date.slice(0, 4) === date.slice(0, 4)).reduce((s, i) => s + i.amount, 0);
   const byCat = useMemo(() => CATS.map((c) => ({ c, t: dayItems.filter((i) => i.category === c).reduce((s, i) => s + i.amount, 0) })).filter((x) => x.t > 0), [dayItems]);
 
-  const add = (e: React.FormEvent) => {
+  const add = async (e: React.FormEvent) => {
     e.preventDefault();
     const a = parseFloat(amount);
     if (!title.trim() || !(a > 0)) return;
-    setItems([{ id: crypto.randomUUID(), title: title.trim(), amount: a, category, date }, ...items]);
+    const { data, error } = await supabase.from("expenses").insert({ title: title.trim(), amount: a, category, date }).select("id,title,amount,category,date").single();
+    if (error || !data) return alert("Could not save. Please try again.");
+    setItems([{ ...data, amount: Number(data.amount) }, ...items]);
     setTitle(""); setAmount("");
   };
+  const remove = async (id: string) => {
+    const { error } = await supabase.from("expenses").delete().eq("id", id);
+    if (!error) setItems(items.filter((x) => x.id !== id));
+  };
+  const signOut = () => supabase.auth.signOut();
   const fmt = (n: number) => "Rs " + n.toLocaleString(undefined, { maximumFractionDigits: 2 });
   const input = "w-full rounded-md border border-input bg-card px-3 py-2 text-foreground";
 
@@ -53,7 +121,11 @@ function Index() {
     <main className="min-h-screen bg-background px-4 py-10">
       <div className="mx-auto max-w-xl space-y-6">
         <header>
-          <h1 className="text-3xl font-bold text-foreground">Daily Expenses</h1>
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="text-3xl font-bold text-foreground">Daily Expenses</h1>
+            <button onClick={signOut} className="rounded-md border border-input px-3 py-1 text-sm text-foreground hover:bg-accent">Sign out</button>
+          </div>
+          <p className="text-xs text-muted-foreground">Signed in as {email}</p>
           <p className="text-muted-foreground">Add what you spend and see your totals.</p>
           <p className="mt-3 text-lg font-semibold text-primary">
             {new Date(date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
@@ -115,7 +187,7 @@ function Index() {
               </div>
               <div className="flex items-center gap-3">
                 <span className="font-semibold text-foreground">{fmt(i.amount)}</span>
-                <button onClick={() => setItems(items.filter((x) => x.id !== i.id))} className="text-sm text-destructive">Delete</button>
+                <button onClick={() => remove(i.id)} className="text-sm text-destructive">Delete</button>
               </div>
             </li>
           ))}
