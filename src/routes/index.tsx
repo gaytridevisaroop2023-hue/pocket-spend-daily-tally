@@ -1,5 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable/index";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -118,7 +121,11 @@ function Tracker({ email }: { email: string }) {
     <main className="min-h-screen bg-background px-4 py-10">
       <div className="mx-auto max-w-xl space-y-6">
         <header>
-          <h1 className="text-3xl font-bold text-foreground">Daily Expenses</h1>
+          <div className="flex items-center justify-between gap-2">
+            <h1 className="text-3xl font-bold text-foreground">Daily Expenses</h1>
+            <button onClick={signOut} className="rounded-md border border-input px-3 py-1 text-sm text-foreground hover:bg-accent">Sign out</button>
+          </div>
+          <p className="text-xs text-muted-foreground">Signed in as {email}</p>
           <p className="text-muted-foreground">Add what you spend and see your totals.</p>
           <p className="mt-3 text-lg font-semibold text-primary">
             {new Date(date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
@@ -180,7 +187,7 @@ function Tracker({ email }: { email: string }) {
               </div>
               <div className="flex items-center gap-3">
                 <span className="font-semibold text-foreground">{fmt(i.amount)}</span>
-                <button onClick={() => setItems(items.filter((x) => x.id !== i.id))} className="text-sm text-destructive">Delete</button>
+                <button onClick={() => remove(i.id)} className="text-sm text-destructive">Delete</button>
               </div>
             </li>
           ))}
