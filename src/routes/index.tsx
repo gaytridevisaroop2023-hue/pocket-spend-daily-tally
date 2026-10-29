@@ -17,14 +17,14 @@ export const Route = createFileRoute("/")({
 
 type Expense = { id: string; title: string; amount: number; category: string; date: string };
 const CATS = ["Food", "Transport", "Bills", "Shopping", "Health", "Other"];
-const today = () => new Date().toISOString().slice(0, 10);
+const today = (): string => new Date().toISOString().slice(0, 10);
 
 function Index() {
   const [items, setItems] = useState<Expense[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [title, setTitle] = useState("");
   const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState(CATS[0]);
+  const [category, setCategory] = useState<string>("Food");
   const [date, setDate] = useState(today());
 
   useEffect(() => {
