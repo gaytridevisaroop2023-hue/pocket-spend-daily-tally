@@ -54,6 +54,9 @@ function Index() {
         <header>
           <h1 className="text-3xl font-bold text-foreground">Daily Expenses</h1>
           <p className="text-muted-foreground">Add what you spend and see your totals.</p>
+          <p className="mt-3 text-lg font-semibold text-primary">
+            {new Date(date + "T00:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+          </p>
         </header>
 
         <div className="grid grid-cols-2 gap-3">
