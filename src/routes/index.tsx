@@ -103,6 +103,34 @@ function Index() {
             </li>
           ))}
         </ul>
+
+        <section className="rounded-xl border bg-card p-4">
+          <h2 className="mb-3 text-lg font-semibold text-foreground">
+            Every day in {new Date(date + "T00:00:00").toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
+          </h2>
+          {(() => {
+            const days = Object.entries(
+              items.filter((i) => i.date.slice(0, 7) === date.slice(0, 7))
+                .reduce<Record<string, number>>((m, i) => { m[i.date] = (m[i.date] || 0) + i.amount; return m; }, {}),
+            ).sort((a, b) => b[0].localeCompare(a[0]));
+            if (days.length === 0) return <p className="text-muted-foreground">No expenses this month yet.</p>;
+            return (
+              <ul className="divide-y divide-border">
+                {days.map(([d, t]) => (
+                  <li key={d}>
+                    <button onClick={() => setDate(d)} className={`flex w-full justify-between py-2 text-left ${d === date ? "font-semibold text-primary" : "text-foreground"}`}>
+                      <span>{new Date(d + "T00:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}</span>
+                      <span>{fmt(t)}</span>
+                    </button>
+                  </li>
+                ))}
+                <li className="flex justify-between pt-3 font-bold text-foreground">
+                  <span>Month total</span><span>{fmt(monthTotal)}</span>
+                </li>
+              </ul>
+            );
+          })()}
+        </section>
       </div>
     </main>
   );
