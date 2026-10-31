@@ -32,7 +32,7 @@ function Index() {
   }, []);
   if (session === undefined) return <main className="min-h-screen bg-background" />;
   if (!session) return <AuthForm />;
-  return <Tracker email={session.user.email ?? ""} />;
+  return <Tracker key={session.user.id} email={session.user.email ?? ""} />;
 }
 
 function AuthForm() {
