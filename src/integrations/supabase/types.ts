@@ -14,6 +14,71 @@ export type Database = {
   }
   public: {
     Tables: {
+      borrowing_returns: {
+        Row: {
+          amount: number
+          borrowing_id: string
+          created_at: string
+          date: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          borrowing_id: string
+          created_at?: string
+          date?: string
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          borrowing_id?: string
+          created_at?: string
+          date?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "borrowing_returns_borrowing_id_fkey"
+            columns: ["borrowing_id"]
+            isOneToOne: false
+            referencedRelation: "borrowings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      borrowings: {
+        Row: {
+          amount: number
+          created_at: string
+          date: string
+          direction: string
+          id: string
+          person: string
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          date?: string
+          direction?: string
+          id?: string
+          person: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          date?: string
+          direction?: string
+          id?: string
+          person?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       expenses: {
         Row: {
           amount: number
