@@ -3,14 +3,15 @@ import { useEffect, useMemo, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
+import { Borrowings } from "@/components/borrowings";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Daily Expense Tracker" },
-      { name: "description", content: "Track and total your daily expenses quickly." },
+      { name: "description", content: "Track private daily, monthly and yearly expenses, borrowings and repayments." },
       { property: "og:title", content: "Daily Expense Tracker" },
-      { property: "og:description", content: "Track and total your daily expenses quickly." },
+      { property: "og:description", content: "Track private daily, monthly and yearly expenses, borrowings and repayments." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -220,6 +221,7 @@ function Tracker({ email }: { email: string }) {
             );
           })()}
         </section>
+        <Borrowings />
       </div>
     </main>
   );
