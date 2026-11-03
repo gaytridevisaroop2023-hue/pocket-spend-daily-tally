@@ -22,6 +22,14 @@ export const Route = createFileRoute("/")({
 type Expense = { id: string; title: string; amount: number; category: string; date: string };
 const CATS = ["Food", "Transport", "Bills", "Shopping", "Health", "Other"];
 const today = (): string => new Date().toISOString().slice(0, 10);
+const monthLabel = (m: string) =>
+  new Date(m + "-01T00:00:00").toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+const nextMonth = (m: string): string => {
+  const [ys, mos] = m.split("-");
+  const y = Number(ys ?? 2026);
+  const mo = Number(mos ?? 1);
+  return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, "0")}`;
+};
 
 function Index() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -100,6 +108,23 @@ function Tracker({ email }: { email: string }) {
   const monthTotal = items.filter((i) => i.date.slice(0, 7) === date.slice(0, 7)).reduce((s, i) => s + i.amount, 0);
   const yearTotal = items.filter((i) => i.date.slice(0, 4) === date.slice(0, 4)).reduce((s, i) => s + i.amount, 0);
   const byCat = useMemo(() => CATS.map((c) => ({ c, t: dayItems.filter((i) => i.category === c).reduce((s, i) => s + i.amount, 0) })).filter((x) => x.t > 0), [dayItems]);
+
+  const allMonths = useMemo(() => {
+    const months: string[] = [];
+    if (items.length > 0) {
+      const first = (items.map((i) => i.date).sort()[0] ?? date).slice(0, 7);
+      let cur = first < date.slice(0, 7) ? first : date.slice(0, 7);
+      const last = today().slice(0, 7) > date.slice(0, 7) ? today().slice(0, 7) : date.slice(0, 7);
+      while (cur <= last) {
+        months.push(cur);
+        cur = nextMonth(cur);
+      }
+    } else {
+      months.push(today().slice(0, 7));
+    }
+    if (!months.includes(date.slice(0, 7))) months.push(date.slice(0, 7));
+    return months.sort((a, b) => b.localeCompare(a));
+  }, [items, date]);
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -195,17 +220,29 @@ function Tracker({ email }: { email: string }) {
         </ul>
 
         <section className="rounded-xl border bg-card p-4">
-          <h2 className="mb-3 text-lg font-semibold text-foreground">
-            Every day in {new Date(date + "T00:00:00").toLocaleDateString("en-GB", { month: "long", year: "numeric" })}
-          </h2>
+          <h2 className="text-lg font-semibold text-foreground">What I bought</h2>
+          <div className="mt-3 flex items-center justify-between gap-2">
+            <select
+              className={input}
+              value={date.slice(0, 7)}
+              onChange={(e) => setDate(e.target.value + "-01")}
+            >
+              {allMonths.map((m) => (
+                <option key={m} value={m}>
+                  {monthLabel(m)}
+                </option>
+              ))}
+            </select>
+            <span className="whitespace-nowrap font-semibold text-primary">{fmt(monthTotal)}</span>
+          </div>
           {(() => {
             const days = Object.entries(
               items.filter((i) => i.date.slice(0, 7) === date.slice(0, 7))
                 .reduce<Record<string, number>>((m, i) => { m[i.date] = (m[i.date] || 0) + i.amount; return m; }, {}),
             ).sort((a, b) => b[0].localeCompare(a[0]));
-            if (days.length === 0) return <p className="text-muted-foreground">No expenses this month yet.</p>;
+            if (days.length === 0) return <p className="mt-3 text-muted-foreground">No expenses this month yet.</p>;
             return (
-              <ul className="divide-y divide-border">
+              <ul className="mt-1 divide-y divide-border">
                 {days.map(([d, t]) => (
                   <li key={d}>
                     <button onClick={() => setDate(d)} className={`flex w-full justify-between py-2 text-left ${d === date ? "font-semibold text-primary" : "text-foreground"}`}>
@@ -220,6 +257,26 @@ function Tracker({ email }: { email: string }) {
               </ul>
             );
           })()}
+
+          <div className="mt-4 border-t border-border pt-3">
+            <p className="mb-2 text-sm font-medium text-foreground">All months</p>
+            <ul className="space-y-1">
+              {allMonths.map((m) => {
+                const t = items.filter((i) => i.date.startsWith(m)).reduce((s, i) => s + i.amount, 0);
+                return (
+                  <li key={m}>
+                    <button
+                      onClick={() => setDate(m + "-01")}
+                      className={`flex w-full items-center justify-between rounded-md px-2 py-1 text-left ${m === date.slice(0, 7) ? "bg-secondary font-semibold text-secondary-foreground" : "text-foreground hover:bg-accent"}`}
+                    >
+                      <span>{monthLabel(m)}</span>
+                      <span>{fmt(t)}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </section>
         <Borrowings />
       </div>
