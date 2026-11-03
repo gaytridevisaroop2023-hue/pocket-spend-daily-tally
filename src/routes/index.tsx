@@ -236,21 +236,31 @@ function Tracker({ email }: { email: string }) {
             <span className="whitespace-nowrap font-semibold text-primary">{fmt(monthTotal)}</span>
           </div>
           {(() => {
-            const days = Object.entries(
-              items.filter((i) => i.date.slice(0, 7) === date.slice(0, 7))
-                .reduce<Record<string, number>>((m, i) => { m[i.date] = (m[i.date] || 0) + i.amount; return m; }, {}),
-            ).sort((a, b) => b[0].localeCompare(a[0]));
+            const monthItems = items.filter((i) => i.date.slice(0, 7) === date.slice(0, 7));
+            const days = [...new Set(monthItems.map((i) => i.date))].sort((a, b) => b.localeCompare(a));
             if (days.length === 0) return <p className="mt-3 text-muted-foreground">No expenses this month yet.</p>;
             return (
               <ul className="mt-1 divide-y divide-border">
-                {days.map(([d, t]) => (
-                  <li key={d}>
-                    <button onClick={() => setDate(d)} className={`flex w-full justify-between py-2 text-left ${d === date ? "font-semibold text-primary" : "text-foreground"}`}>
-                      <span>{new Date(d + "T00:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}</span>
-                      <span>{fmt(t)}</span>
-                    </button>
-                  </li>
-                ))}
+                {days.map((d) => {
+                  const list = monthItems.filter((i) => i.date === d);
+                  const t = list.reduce((s, i) => s + i.amount, 0);
+                  return (
+                    <li key={d} className="py-2">
+                      <button onClick={() => setDate(d)} className={`flex w-full justify-between text-left ${d === date ? "font-semibold text-primary" : "font-medium text-foreground"}`}>
+                        <span>{new Date(d + "T00:00:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" })}</span>
+                        <span>{fmt(t)}</span>
+                      </button>
+                      <ul className="mt-1 space-y-0.5 pl-3">
+                        {list.map((i) => (
+                          <li key={i.id} className="flex justify-between text-sm text-muted-foreground">
+                            <span>{i.title} <span className="text-xs">· {i.category}</span></span>
+                            <span>{fmt(i.amount)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  );
+                })}
                 <li className="flex justify-between pt-3 font-bold text-foreground">
                   <span>Month total</span><span>{fmt(monthTotal)}</span>
                 </li>
