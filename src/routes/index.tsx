@@ -25,7 +25,9 @@ const today = (): string => new Date().toISOString().slice(0, 10);
 const monthLabel = (m: string) =>
   new Date(m + "-01T00:00:00").toLocaleDateString("en-GB", { month: "long", year: "numeric" });
 const nextMonth = (m: string): string => {
-  const [y, mo] = m.split("-").map(Number);
+  const [ys, mos] = m.split("-");
+  const y = Number(ys ?? 2026);
+  const mo = Number(mos ?? 1);
   return mo === 12 ? `${y + 1}-01` : `${y}-${String(mo + 1).padStart(2, "0")}`;
 };
 
@@ -110,7 +112,7 @@ function Tracker({ email }: { email: string }) {
   const allMonths = useMemo(() => {
     const months: string[] = [];
     if (items.length > 0) {
-      const first = items.map((i) => i.date).sort()[0].slice(0, 7);
+      const first = (items.map((i) => i.date).sort()[0] ?? date).slice(0, 7);
       let cur = first < date.slice(0, 7) ? first : date.slice(0, 7);
       const last = today().slice(0, 7) > date.slice(0, 7) ? today().slice(0, 7) : date.slice(0, 7);
       while (cur <= last) {
