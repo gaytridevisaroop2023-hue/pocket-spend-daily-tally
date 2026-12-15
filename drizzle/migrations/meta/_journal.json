@@ -15,6 +15,13 @@
       "when": 1793471660679,
       "tag": "0001_add_private_borrowing_returns",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797370561144,
+      "tag": "0002_finance_income_and_monthly_budgets",
+      "breakpoints": true
     }
   ]
 }

@@ -88,6 +88,7 @@ export type Database = {
           created_at: string
           date: string
           id: string
+          kind: string
           title: string
           user_id: string
         }
@@ -98,6 +99,7 @@ export type Database = {
           created_at?: string
           date?: string
           id?: string
+          kind?: string
           title: string
           user_id?: string
         }
@@ -107,7 +109,33 @@ export type Database = {
           created_at?: string
           date?: string
           id?: string
+          kind?: string
           title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      monthly_budgets: {
+        Row: {
+          amount: number
+          budget_month: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount: number
+          budget_month: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Update: {
+          amount?: number
+          budget_month?: string
+          created_at?: string
+          id?: string
           user_id?: string
         }
         Relationships: []
